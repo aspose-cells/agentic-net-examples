@@ -1,80 +1,51 @@
-// Title: Encrypt an Excel workbook with Microsoft Strong Cryptographic Provider (256‑bit) and password using Aspose.Cells for .NET
-// Common Searches: Aspose.Cells C# set 256-bit strong encryption with password for XLSX | How to use StrongCryptographicProvider encryption in Aspose.Cells .NET | Saving an encrypted Excel file with password using Aspose.Cells | Load password‑protected workbook encrypted with StrongCryptographicProvider in C# | Apply Microsoft Strong Cryptographic Provider to workbook with Aspose.Cells API
-// Tags: Aspose.Cells workbook strong encryption 256-bit | SetPassword and SetEncryptionOptions Aspose.Cells | Microsoft StrongCryptographicProvider Excel encryption | Encrypt XLSX file with password using Aspose.Cells | LoadOptions password protected workbook Aspose.Cells | Calculate formulas before encrypting workbook Aspose.Cells
+// Title: Encrypt an Excel workbook with 256‑bit Microsoft Strong Cryptographic Provider using Aspose.Cells for .NET
+// Common Searches: how to encrypt an XLSX file with 256‑bit Microsoft Strong Cryptographic Provider in C# using Aspose.Cells | Aspose.Cells set workbook password and strong encryption for Excel in .NET | C# example for applying StrongCryptographicProvider encryption to a workbook with Aspose.Cells | save encrypted Excel workbook with 256‑bit key using Aspose.Cells API | using SetEncryptionOptions to protect Excel files with strong encryption in Aspose.Cells
+// Tags: Aspose.Cells workbook encryption 256-bit | Microsoft Strong Cryptographic Provider Aspose.Cells | SetEncryptionOptions C# Excel encryption | Encrypt XLSX with Aspose.Cells | Workbook password protection Aspose.Cells .NET | StrongCryptographicProvider encryption option
 
 using System;
-using System.IO;
 using Aspose.Cells;
 
-namespace AsposeCellsEncryptionDemo
+// The sample creates a workbook, fills it with data and a formula, calculates the formula, assigns a password, applies 256‑bit encryption via the Microsoft Strong Cryptographic Provider using Aspose.Cells' SetEncryptionOptions, and saves the encrypted file as EncryptedWorkbook.xlsx.
+class Program
 {
-    // The example creates a new workbook, fills it with sample data, calculates formulas, assigns a password, applies Microsoft Strong Cryptographic Provider encryption with a 256‑bit key via SetEncryptionOptions, saves the workbook as an XLSX file, and then reloads it using LoadOptions with the same password to verify that the encryption and password protection work correctly.
-    class Program
+    static void Main()
     {
-        static void Main(string[] args)
+        try
         {
-            // Define file names
-            const string encryptedFile = "EncryptedWorkbook.xlsx";
-            const string password = "MyStrongPassword123!";
+            // Create a new workbook
+            Workbook workbook = new Workbook();
 
-            try
-            {
-                // -------------------------------------------------
-                // 1. Create a new workbook and add sample data
-                // -------------------------------------------------
-                Workbook workbook = new Workbook();
+            // Access the first worksheet and add some sample data
+            Worksheet worksheet = workbook.Worksheets[0];
+            worksheet.Name = "SampleData";
+            worksheet.Cells["A1"].PutValue("Item");
+            worksheet.Cells["B1"].PutValue("Price");
+            worksheet.Cells["A2"].PutValue("Apple");
+            worksheet.Cells["B2"].PutValue(2.5);
+            worksheet.Cells["A3"].PutValue("Orange");
+            worksheet.Cells["B3"].PutValue(1.8);
+            worksheet.Cells["A4"].PutValue("Total:");
+            worksheet.Cells["B4"].Formula = "=SUM(B2:B3)";
 
-                Worksheet sheet = workbook.Worksheets[0];
-                Cells cells = sheet.Cells;
+            // Calculate formulas to ensure the total is computed
+            workbook.CalculateFormula();
 
-                cells["A1"].PutValue("Product");
-                cells["B1"].PutValue("Price");
-                cells["A2"].PutValue("Apple");
-                cells["B2"].PutValue(1.25);
-                cells["A3"].PutValue("Orange");
-                cells["B3"].PutValue(0.95);
-                cells["A4"].PutValue("Total");
-                cells["B4"].Formula = "=SUM(B2:B3)";
+            // Set a strong password (the password itself is a string; the key length is defined separately)
+            string password = "MyStrong256BitPassword!@#123";
+            workbook.Settings.Password = password;
 
-                // Calculate formulas so that the total is stored
-                workbook.CalculateFormula();
+            // Apply strong encryption using Microsoft Strong Cryptographic Provider with a 256‑bit key
+            workbook.SetEncryptionOptions(EncryptionType.StrongCryptographicProvider, 256);
 
-                // -------------------------------------------------
-                // 2. Apply strong encryption (Microsoft Strong Cryptographic Provider)
-                //    and assign a 256‑bit password
-                // -------------------------------------------------
-                // Set the password that will be required to open the file
-                workbook.Settings.Password = password;
+            // Save the encrypted workbook
+            string outputPath = "EncryptedWorkbook.xlsx";
+            workbook.Save(outputPath, SaveFormat.Xlsx);
 
-                // Configure encryption: StrongCryptographicProvider with a 256‑bit key
-                workbook.SetEncryptionOptions(EncryptionType.StrongCryptographicProvider, 256);
-
-                // -------------------------------------------------
-                // 3. Save the encrypted workbook
-                // -------------------------------------------------
-                workbook.Save(encryptedFile, SaveFormat.Xlsx);
-                Console.WriteLine($"Workbook saved with strong encryption to '{encryptedFile}'.");
-
-                // -------------------------------------------------
-                // 4. Verify encryption by loading the file with the password
-                // -------------------------------------------------
-                LoadOptions loadOptions = new LoadOptions
-                {
-                    Password = password
-                };
-
-                Workbook loadedWorkbook = new Workbook(encryptedFile, loadOptions);
-                Worksheet loadedSheet = loadedWorkbook.Worksheets[0];
-                string totalValue = loadedSheet.Cells["B4"].StringValue;
-
-                Console.WriteLine($"Successfully loaded encrypted workbook. Total = {totalValue}");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine("An error occurred:");
-                Console.WriteLine(ex.Message);
-                Console.WriteLine(ex.StackTrace);
-            }
+            Console.WriteLine($"Workbook successfully saved with strong encryption to '{outputPath}'.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("An error occurred: " + ex.Message);
         }
     }
 }

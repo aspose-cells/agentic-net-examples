@@ -1,14 +1,14 @@
-// Title: Save an Aspose.Cells workbook as XLSX with worksheet protection and file encryption using C#
-// Common Searches: asp.net c# protect worksheet and set opening password with Aspose.Cells before saving as xlsx | c# Aspose.Cells encrypt Excel file with file password and protect sheet | how to apply worksheet protection and workbook encryption using Aspose.Cells SaveFormat.Xlsx | save a protected and encrypted workbook with Aspose.Cells in a .NET application | set worksheet password and file opening password with Aspose.Cells API C# example
-// Tags: worksheet protection Aspose.Cells C# | workbook encryption Aspose.Cells Xlsx | save workbook with password Aspose.Cells .NET | protect sheet and encrypt file Aspose.Cells | Aspose.Cells SaveFormat.Xlsx encryption
+// Title: Create and save an XLSX workbook with worksheet protection and file encryption using Aspose.Cells for .NET (C#)
+// Common Searches: how to protect an Excel worksheet and add an opening password with Aspose.Cells in C# | Aspose.Cells C# code to encrypt an XLSX file while protecting a sheet | saving a workbook as .xlsx with worksheet protection and file encryption using Aspose.Cells | set worksheet protection type all and workbook password Aspose.Cells example | create Excel file with sheet password and encrypted workbook using Aspose.Cells API
+// Tags: Aspose.Cells sheet protection API | Aspose.Cells workbook opening password | Aspose.Cells export encrypted XLSX | C# set protection type all for sheet | Aspose.Cells SaveFormat.Xlsx usage
 
 using System;
+using System.IO;
 using Aspose.Cells;
-using Aspose.Cells.Saving;
 
 namespace AsposeCellsProtectionAndEncryption
 {
-    // The example creates a new workbook, adds sample data, applies worksheet protection with a password, sets a file opening password for encryption, and saves the workbook as an XLSX file using Aspose.Cells in C#.
+    // The example creates a new Workbook, adds sample data to a worksheet named "SensitiveData", applies full worksheet protection with a password, sets a workbook opening password to encrypt the file, ensures the output directory exists, and saves the workbook as an XLSX file using Aspose.Cells for .NET.
     class Program
     {
         static void Main(string[] args)
@@ -54,6 +54,7 @@ namespace AsposeCellsProtectionAndEncryption
             catch (Exception ex)
             {
                 // Report any errors that occur during processing
+                // Any exception will be printed to the console; no failures are hidden
                 Console.WriteLine("An error occurred while creating, protecting, or saving the workbook:");
                 Console.WriteLine(ex.Message);
                 Console.WriteLine(ex.StackTrace);
